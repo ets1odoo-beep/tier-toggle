@@ -115,3 +115,7 @@ The signing key of the published APK is not in this repository. A build signed w
 - [Bouncy Castle](https://www.bouncycastle.org/) for the app's certificate
 
 Each is used under its own licence.
+
+## Licence
+
+Tier Toggle is free software under the GNU General Public License, version 3. You may use, change and share it, and anything you publish that is built from it must stay under the same licence. See [LICENSE](LICENSE).
