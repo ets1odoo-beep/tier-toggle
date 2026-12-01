@@ -111,6 +111,17 @@ public class MainActivity extends Activity {
     private static final String UNSET = "\u0000unset";
     private static final int NOTIFICATION_REQUEST = 4711;
 
+    // Test section: the launcher's layout for the recent apps screen. It is an ordinary
+    // secure setting (the launcher's own page writes the same key), so it stays after a restart.
+    private static final String RECENT_STYLE_KEY = "key_recent_style";
+    private static final String[] RECENT_STYLES = {"stacked", "tiled"};
+
+    private static String recentStyleName(String v) {
+        if ("stacked".equals(v)) return "Stacked";
+        if ("tiled".equals(v)) return "Flat";
+        return v;
+    }
+
     // ------------------------------------------------------------ state
 
     private static final class State {
@@ -123,6 +134,7 @@ public class MainActivity extends Activity {
         String linkDetail = "";
         String error;                       // set when values could not be read
         String tier = "";
+        String recentStyle;                 // "stacked" or "tiled"; null when it could not be read
         final String[] current = new String[KEYS.length];
         final String[] original = new String[KEYS.length]; // null = not changed by this app
 
@@ -346,7 +358,10 @@ public class MainActivity extends Activity {
             renderFeatures();
             renderChanges();
         }
-        if (!state.checking && !PairingService.running) renderDeveloperOptions();
+        if (!state.checking && !PairingService.running) {
+            renderTest();
+            renderDeveloperOptions();
+        }
         renderAfterRestart();
         if (!activity.isEmpty()) renderActivity();
     }
@@ -731,6 +746,63 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Switches that are being tried out. None of them restarts System UI. */
+    private void renderTest() {
+        LinearLayout c = card();
+        sectionTitle(c, "Test");
+
+        String style = state.recentStyle;
+        LinearLayout head = new LinearLayout(this);
+        head.setOrientation(LinearLayout.HORIZONTAL);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.addView(text("Recents style", 16, cText, true), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        head.addView(chip(style == null ? "Unknown" : recentStyleName(style), style == null ? cGrey : cAccent));
+        add(c, head, 12);
+        add(c, text("How the recent apps screen lays out its cards. It is the same choice as Recent tasks manager "
+                + "in the phone's Home screen settings, and it stays after a restart.", 14, cSub, false), 8);
+
+        boolean can = state.ready() && !busy;
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        for (int i = 0; i < RECENT_STYLES.length; i++) {
+            String value = RECENT_STYLES[i];
+            // The style in use is drawn filled and does nothing when tapped.
+            TextView b = value.equals(style)
+                    ? button(recentStyleName(value), true, true, null)
+                    : button(recentStyleName(value), false, can, v -> runTask("Changing style…", () -> setRecentStyle(value)));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
+            if (i > 0) lp.leftMargin = dp(10);
+            row.addView(b, lp);
+        }
+        add(c, row, 14);
+
+        TextView h = text(state.ready()
+                ? "Open the recent apps screen to see the change."
+                : "Works while Tier Toggle is connected. Switch on Wireless debugging first.", 13, cSub, false);
+        h.setGravity(Gravity.CENTER);
+        add(c, h, 10);
+    }
+
+    /** The recents style as the app itself can read it; null when the phone does not allow that. */
+    private String recentStyleLocal() {
+        try {
+            String v = Settings.Secure.getString(getContentResolver(), RECENT_STYLE_KEY);
+            return v == null || v.isEmpty() ? null : v;
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private void setRecentStyle(String value) throws Exception {
+        String said = sh("settings put secure " + RECENT_STYLE_KEY + " " + quote(value) + " 2>&1");
+        String now = sh("settings get secure " + RECENT_STYLE_KEY + " 2>/dev/null");
+        if (value.equals(now)) {
+            note("Recents style set to " + recentStyleName(value) + ".");
+        } else {
+            note("Could not change the recents style. The phone refused it." + (said.isEmpty() ? "" : " (" + said + ")"));
+        }
+    }
+
     /** The kill switch: Developer options and both kinds of debugging off, with no restart. */
     private void renderDeveloperOptions() {
         LinearLayout c = card();
@@ -1112,6 +1184,7 @@ public class MainActivity extends Activity {
             s.devOn = global(Settings.Global.DEVELOPMENT_SETTINGS_ENABLED);
             s.usbOn = global(Settings.Global.ADB_ENABLED);
             s.wirelessOn = AdbLink.wirelessDebuggingOn(this);
+            s.recentStyle = recentStyleLocal();
             try {
                 AdbLink link = AdbLink.get(this);
                 s.paired = link.paired();
@@ -1158,6 +1231,8 @@ public class MainActivity extends Activity {
     private void readValues(State s) throws Exception {
         SharedPreferences prefs = getSharedPreferences(PREFS, MODE_PRIVATE);
         s.tier = sh("getprop " + TIER_PROP + " 2>/dev/null");
+        String style = sh("settings get secure " + RECENT_STYLE_KEY + " 2>/dev/null");
+        if (!style.isEmpty() && !style.equals("null")) s.recentStyle = style;
         for (int i = 0; i < KEYS.length; i++) {
             s.current[i] = read(KEYS[i]);
             s.original[i] = prefs.contains(KEYS[i].name) ? prefs.getString(KEYS[i].name, UNSET) : null;

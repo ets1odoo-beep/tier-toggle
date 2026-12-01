@@ -15,6 +15,7 @@ Tier Toggle switches on the high-level System UI effects of ColorOS on a phone t
 | Live blur in panels | The control centre, notification shade, volume panel and power menu blur whatever is behind them as it moves, instead of showing a frozen picture of the screen. |
 | Glass Live Alerts | Live Alerts capsule cards get a blurred glass background instead of a flat one. |
 | Turn off Developer options | One button switches Developer options, USB debugging and Wireless debugging off together, with no restart. |
+| Recents style (Test section, from 2.4-test) | Switches the recent apps screen between Stacked and Flat. Unlike the effects, this choice stays after a restart. |
 
 The effects stay on until the phone restarts.
 
@@ -36,6 +37,8 @@ Tested on one phone only: OPPO Reno 15 Pro Mini (CPH2813) on ColorOS 17 (Android
 ## Install
 
 Download the APK from [Releases](../../releases/latest) and open it on the phone. ColorOS shows its install check first; confirm it.
+
+Version 2.4-test, which adds the Test section, is published as a pre-release on the [Releases](../../releases) page.
 
 ## How to use
 
@@ -64,6 +67,7 @@ After a restart of the phone, switch on Developer options and Wireless debugging
 - **Connection.** The app carries its own ADB client, [libadb-android](https://github.com/MuntashirAkon/libadb-android). It connects to the phone's own Wireless debugging on 127.0.0.1 with a key that is made on the phone and kept in the app's private storage. Pairing with the 6-digit code makes the phone trust that key.
 - **Effects.** The app sets two debug properties to `1`, `debug.systemui.gaussblur_level` and `debug.systemui.anim_level`, and makes sure the system setting `system_material_blur_enable` is on. Then it restarts System UI so that it reads them. System UI then behaves as it does on a high-level phone. Debug properties are cleared when the phone restarts.
 - **Turning off.** "Turn everything off" puts back the values the app changed and nothing else.
+- **Recents style.** The Test section writes the phone setting `key_recent_style` (`stacked` or `tiled`), the same one the launcher's Recent tasks manager page changes. Nothing restarts.
 - **Developer options.** The button sets three global settings to `0`: `development_settings_enabled`, `adb_enabled` and `adb_wifi_enabled`. This also ends the app's own connection, so Developer options and Wireless debugging must be on again before the app can change anything.
 
 ## Permissions
@@ -81,7 +85,8 @@ Checked on the phone named above, through the real screens:
 - pairing through the notification, and connecting again by itself;
 - switching the effects on, off and on again, with the values read back;
 - Wireless debugging switched off and on again: the app reconnects without a new code;
-- the Turn off Developer options button: all three go off with no restart, and the pairing still holds when Developer options are switched on again.
+- the Turn off Developer options button: all three go off with no restart, and the pairing still holds when Developer options are switched on again;
+- the recents style buttons (2.4-test): the phone's setting and the recents screen follow in both directions, with no restart.
 
 Not checked: a restart of the phone, entering the code in split screen, and any banking app.
 
