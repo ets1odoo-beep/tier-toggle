@@ -1,0 +1,60 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The release key and its password live outside the build files:
+// keystore.properties (storeFile, storePassword, keyAlias, keyPassword) in the project root.
+def keystoreProps = new Properties()
+def keystorePropsFile = rootProject.file('keystore.properties')
+if (keystorePropsFile.exists()) {
+    keystorePropsFile.withInputStream { keystoreProps.load(it) }
+}
+
+android {
+    namespace 'local.tiertoggle'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'local.tiertoggle'
+        minSdk 30
+        targetSdk 34
+        versionCode 7
+        versionName '2.3'
+        ndk { abiFilters 'arm64-v8a' }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    signingConfigs {
+        release {
+            if (keystorePropsFile.exists()) {
+                storeFile rootProject.file(keystoreProps['storeFile'])
+                storePassword keystoreProps['storePassword']
+                keyAlias keystoreProps['keyAlias']
+                keyPassword keystoreProps['keyPassword']
+            }
+        }
+    }
+    buildTypes {
+        release {
+            // Same code as the tested debug build: no shrinking, so nothing the ADB and
+            // crypto libraries look up by name can be stripped.
+            minifyEnabled false
+            // A fresh clone has no keystore.properties; its release build is left unsigned.
+            if (keystorePropsFile.exists()) signingConfig signingConfigs.release
+        }
+    }
+    lint {
+        checkReleaseBuilds false
+    }
+}
+
+dependencies {
+    // ADB client that runs inside the app (pairing + TLS connection to Wireless debugging)
+    implementation 'com.github.MuntashirAkon:libadb-android:3.1.1'
+    implementation 'org.conscrypt:conscrypt-android:2.5.3'
+    // Already used by the ADB library; named here so the app can build its certificate with it
+    implementation 'org.bouncycastle:bcprov-jdk15to18:1.81'
+}

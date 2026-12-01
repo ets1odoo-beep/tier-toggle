@@ -1,0 +1,15 @@
+# Signing key and its password: never commit these
+release-key/
+keystore.properties
+*.jks
+*.keystore
+
+# This machine only
+local.properties
+.gradle/
+build/
+.idea/
+*.iml
+
+# Built packages go to Releases, not into the source
+*.apk
